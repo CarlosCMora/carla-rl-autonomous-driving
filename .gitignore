@@ -1,0 +1,41 @@
+# Simulador CARLA (binario pesado, descargar por separado)
+CARLA_0.9.15/
+CARLA_0.9.15.zip
+
+# Archivos comprimidos
+*.zip
+!logs_ppo_carla/**/*.zip
+
+# Modelos entrenados (archivos grandes)
+*.pth
+*.pt
+saved_models/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDEs
+.continue/
+.vscode/
+.idea/
+
+# Entornos virtuales
+venv/
+env/
+.env
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Archivos de log de pip guardados accidentalmente
+0.2.1
+0.2.1'
+2.0
