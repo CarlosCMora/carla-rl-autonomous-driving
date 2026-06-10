@@ -1,116 +1,115 @@
-# Conducción Autónoma con Aprendizaje por Refuerzo en CARLA
+# Autonomous Driving with Reinforcement Learning in CARLA
 
-Agente de conducción autónoma entrenado con **PPO (Proximal Policy Optimization)** dentro del simulador [CARLA 0.9.15](https://carla.org/). El agente aprende a navegar de un punto A a un punto B manteniéndose en carril, respetando límites de velocidad y evitando colisiones, usando como observación imágenes de una cámara de segmentación semántica procesadas por un Autoencoder Variacional (VAE).
+An autonomous driving agent trained with **PPO (Proximal Policy Optimization)** inside the [CARLA 0.9.15](https://carla.org/) simulator. The agent learns to navigate from point A to point B while staying in lane, obeying speed limits, and avoiding collisions. Observations come from a semantic segmentation camera processed by a Variational Autoencoder (VAE).
 
 ---
 
-## Arquitectura del sistema
+## System Architecture
 
 ```
-Cámara semántica (80×160 px)
+Semantic camera (80×160 px)
         ↓
-   Encoder VAE  →  vector latente (95-D)
+   VAE Encoder  →  latent vector (95-D)
         ↓
-  Política PPO  →  [throttle, steering]
+  PPO Policy    →  [throttle, steering]
         ↓
-   Simulador CARLA
+   CARLA Simulator
 ```
 
-### Componentes principales
+### Key Components
 
-| Archivo | Descripción |
+| File | Description |
 |---|---|
-| `CarEnv.py` | Entorno Gym personalizado que conecta con CARLA |
-| `Encoder.py` | Variational Autoencoder (PyTorch) para extracción de características |
-| `Train.ipynb` | Pipeline de entrenamiento con Stable-Baselines3 |
-| `Tests.ipynb` | Evaluación del agente entrenado |
+| `CarEnv.py` | Custom Gym environment interfacing with CARLA |
+| `Encoder.py` | Variational Autoencoder (PyTorch) for feature extraction |
+| `Train.ipynb` | Training pipeline using Stable-Baselines3 |
+| `Tests.ipynb` | Agent evaluation notebook |
 
 ---
 
-## Entorno de conducción (`CarEnv.py`)
+## Driving Environment (`CarEnv.py`)
 
-- **Vehículo:** Tesla Model 3
-- **Mapa:** Town02 de CARLA
-- **Ruta:** `(-103.6, 46.4)` → `(99.6, -6.4)`
-- **Observación:** imagen semántica 80×160 RGB
-- **Acciones:** continuas — `throttle ∈ [0, 1]` y `steering ∈ [-1, 1]`
+- **Vehicle:** Tesla Model 3
+- **Map:** CARLA Town02
+- **Route:** `(-103.6, 46.4)` → `(99.6, -6.4)`
+- **Observation:** semantic RGB image 80×160
+- **Actions:** continuous — `throttle ∈ [0, 1]` and `steering ∈ [-1, 1]`
 
-### Función de recompensa
+### Reward Function
 
-| Evento | Recompensa |
+| Event | Reward |
 |---|---|
-| Seguir la ruta con buena alineación | +proporcional al coseno del ángulo |
-| Velocidad óptima (~30 km/h) | positiva |
-| Velocidad > 30 km/h | penalización proporcional |
-| Desviación lateral de la ruta | penalización proporcional |
-| Colisión | -100 (fin de episodio) |
-| Llegar al destino | recompensa final |
+| Following route with good alignment | +proportional to angle cosine |
+| Optimal speed (~30 km/h) | positive |
+| Speed > 30 km/h | proportional penalty |
+| Lateral deviation from route | proportional penalty |
+| Collision | -100 (episode ends) |
+| Reaching destination | final reward |
 
 ---
 
-## VAE — Encoder (`Encoder.py`)
+## VAE Encoder (`Encoder.py`)
 
-Red convolucional de 4 capas que comprime imágenes de `80×160×3` a un vector latente de **95 dimensiones**. Entrenado por separado como paso previo al entrenamiento RL.
+A 4-layer convolutional network that compresses `80×160×3` images into a **95-dimensional latent vector**. Trained separately as a pre-training step before RL training.
 
 ---
 
-## Entrenamiento
+## Training
 
-### Hiperparámetros PPO
+### PPO Hyperparameters
 
-| Parámetro | Valor |
+| Parameter | Value |
 |---|---|
 | Learning rate | 5e-5 |
 | n_steps | 10,000 |
 | Batch size | 32 |
 | Gamma | 0.99 |
-| Política | MlpPolicy con VAEFeaturesExtractor |
+| Policy | MlpPolicy with VAEFeaturesExtractor |
 
-El entrenamiento se registra con **TensorBoard** (66 runs guardados en `logs_ppo_carla/`).
+Training is logged with **TensorBoard** (66 runs saved in `logs_ppo_carla/`).
 
 ---
 
-## Requisitos
+## Requirements
 
 ### Software
 
-- CARLA Simulator **0.9.15** — [descargar aquí](https://github.com/carla-simulator/carla/releases/tag/0.9.15)
-- Python 3.7 o 3.8 (recomendado para compatibilidad con CARLA API)
-- CUDA (opcional, para entrenamiento en GPU)
+- CARLA Simulator **0.9.15** — [download here](https://github.com/carla-simulator/carla/releases/tag/0.9.15)
+- Python 3.7 or 3.8 (recommended for CARLA API compatibility)
+- CUDA (optional, for GPU training)
 
-### Dependencias Python
+### Python Dependencies
 
 ```bash
 pip install stable-baselines3 torch torchvision tensorboard gym numpy opencv-python
 ```
 
-El cliente Python de CARLA se instala desde el paquete incluido en el simulador:
+The CARLA Python client is installed from the package bundled with the simulator:
 
 ```bash
 pip install carla==0.9.15
-# o desde el .egg incluido en CARLA/PythonAPI/carla/dist/
+# or from the .egg file in CARLA/PythonAPI/carla/dist/
 ```
 
 ---
 
-## Uso
+## Usage
 
-### 1. Iniciar el simulador CARLA
+### 1. Start the CARLA simulator
 
 ```bash
-# Desde la carpeta de CARLA
 ./CarlaUE4.exe -windowed -ResX=400 -ResY=300
 ```
 
-### 2. Entrenar el agente
+### 2. Train the agent
 
-Abrir y ejecutar `Train.ipynb`. Asegurarse de que CARLA esté corriendo en `localhost:2000`.
+Open and run `Train.ipynb`. Make sure CARLA is running on `localhost:2000`.
 
-### 3. Evaluar el agente
+### 3. Evaluate the agent
 
-Abrir y ejecutar `Tests.ipynb`. Carga el modelo entrenado y corre 5 episodios de prueba con política determinista.
+Open and run `Tests.ipynb`. Loads the trained model and runs 5 test episodes with a deterministic policy.
 
-### 4. Ver métricas de entrenamiento
+### 4. View training metrics
 
 ```bash
 tensorboard --logdir logs_ppo_carla/
@@ -118,27 +117,14 @@ tensorboard --logdir logs_ppo_carla/
 
 ---
 
-## Resultados
+## Results
 
-Los logs de entrenamiento (66 runs) están disponibles en `logs_ppo_carla/`. Resultados representativos en evaluación:
+Training logs (66 runs) are available in `logs_ppo_carla/`. Representative evaluation results:
 
-| Episodio | Pasos | Recompensa total |
+| Episode | Steps | Total Reward |
 |---|---|---|
 | 1 | 418 | 1271 |
 | 2 | 340 | 1054 |
 | 3 | 390 | 1180 |
 
-> Los modelos entrenados (`var_encoder_model.pth` y `ppo_carla_vae.zip`) no están incluidos en el repo por su tamaño. Para obtenerlos, entrenar desde cero siguiendo los pasos anteriores.
-
----
-
-## Estructura del repositorio
-
-```
-RL/
-├── CarEnv.py              # Entorno CARLA-Gym
-├── Encoder.py             # Variational Autoencoder
-├── Train.ipynb            # Entrenamiento PPO
-├── Tests.ipynb            # Evaluación
-└── logs_ppo_carla/        # Logs de TensorBoard (66 runs)
-```
+> Trained model weights (`var_encoder_model.pth` and `ppo_carla_vae.zip`) are not included in the repo due to file size. Train from scratch following the steps above to reproduce them.
